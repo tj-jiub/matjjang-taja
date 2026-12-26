@@ -1,0 +1,10 @@
+node_modules
+dist
+.shots
+*.blend1
+__pycache__
+scripts/_*.py
+
+backup/
+media/
+docs/

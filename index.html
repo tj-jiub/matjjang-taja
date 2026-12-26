@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>맞짱타자</title>
+  <meta name="description" content="명언을 정확히 치면 주먹이 나가는 한글 타자 대결 게임. 복싱과 탁구, 무한 도전. 설치 없이 PC와 휴대폰에서." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="맞짱타자" />
+  <meta property="og:title" content="맞짱타자" />
+  <meta property="og:description" content="명언을 정확히 치면 주먹이 나가는 한글 타자 대결 게임. 설치 없이 PC와 휴대폰에서." />
+  <meta property="og:url" content="https://tj-jiub.github.io/matjjang-taja/" />
+  <meta property="og:image" content="https://tj-jiub.github.io/matjjang-taja/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#07070b" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23ff3b30'/><text x='16' y='24' font-size='21' font-weight='900' text-anchor='middle' fill='white'>짱</text></svg>" />
+</head>
+<body>
+  <div id="bars" hidden>
+    <div class="bar me"><b>한타</b><div class="hp"><i></i><em></em></div><div class="sp"><i></i></div><small>기</small></div>
+    <div id="combo"></div>
+    <div class="bar foe"><b></b><div class="hp"><i></i><em></em></div><div class="sp"><i></i></div><small>기</small></div>
+  </div>
+  <button id="pz" hidden aria-label="멈춤과 설정">멈춤</button>
+  <div id="banner"></div>
+  <div id="count"></div>
+  <div id="pops"></div>
+  <div id="cards"></div>
+  <div id="talk" hidden><button class="skip">건너뛰기</button><div><b></b><p></p><small></small></div></div>
+  <div id="screen"><h1>맞짱타자</h1><p id="msg">링을 준비하는 중</p><div id="load"><i></i></div><div id="btns"></div></div>
+  <div id="set" hidden><div class="panel"><h2>설정</h2><div class="rows"></div><p class="hint"></p><p class="how"></p><div class="acts"><button class="go">계속</button><button class="quit">그만두기</button></div></div></div>
+  <div id="share" hidden><div class="panel"><img alt="결과 그림" /><div class="acts"><button>보내기</button><button>링크 복사</button><button>그림 저장</button><button>닫기</button></div><small></small></div></div>
+  <div id="turn">휴대폰을 세로로 들어 주세요</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

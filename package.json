@@ -1,0 +1,26 @@
+{
+  "name": "matjjang-taja",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5210",
+    "build": "vite build",
+    "preview": "vite preview --port 5210",
+    "test": "node --test scripts/rules.test.mjs scripts/rally.test.mjs scripts/endless.test.mjs",
+    "play": "node scripts/play.mjs",
+    "model": "node scripts/model.mjs blender/build.py",
+    "polyhaven": "node scripts/polyhaven.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource/black-han-sans": "^5.3.1",
+    "@fontsource/ibm-plex-sans-kr": "^5.3.1",
+    "three": "^0.188.0",
+    "tone": "15.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}

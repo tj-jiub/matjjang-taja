@@ -1,0 +1,7 @@
+{
+  "hero":   { "s": 1.0,  "shoulder": 0.285, "bulk": 1.18,  "belly": 0,    "skin": "#e8a878", "top": "#dedbd2", "pants": "#d3202c", "glove": "#e02430", "shoe": "#f2f2f2" },
+  "egg":    { "s": 0.94, "shoulder": 0.2,  "bulk": 0.78, "belly": 0,    "skin": "#dccdb0", "top": "#7f8894", "pants": "#4a505a", "glove": "#5fa8d8", "shoe": "#e8e8e8" },
+  "boss":   { "s": 1.06, "shoulder": 0.29, "bulk": 1.25, "belly": 0.2,  "skin": "#e2a283", "top": "#d6d8dc", "pants": "#232c48", "glove": "#8a4b22", "shoe": "#19120e" },
+  "spoiler":{ "s": 1.12, "shoulder": 0.2,  "bulk": 0.74, "belly": 0,    "skin": "#f0c0a8", "top": "#5a2a8c", "pants": "#1d1428", "glove": "#c040c8", "shoe": "#c040c8" },
+  "bot":    { "s": 1.14, "shoulder": 0.35, "bulk": 1.35, "belly": 0,    "skin": "#8c949c", "top": "#d8c9a4", "pants": "#4d545c", "glove": "#f07818", "shoe": "#33383e" }
+}
