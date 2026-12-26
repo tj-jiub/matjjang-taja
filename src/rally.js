@@ -17,7 +17,7 @@ export function createRally({ next, word, speed, target = 5, endless = false, em
     emit('send', { by, to, kind, T: D.ball.T, card });
   }
   function serve(by) { D.heat = D.rally = 0; D.paused = false; send(by, 'serve'); }
-  function back(i) { if (!D.paused && unpick(S[i])) emit('swap', { i }); }
+  function back(i) { if (D.paused || !unpick(S[i])) return false; emit('swap', { i }); return true; }
   function key(i, j) {
     if (D.paused) return;
     const s = S[i], r = press(s, j);

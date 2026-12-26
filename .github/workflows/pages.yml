@@ -24,7 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --test scripts/rules.test.mjs scripts/rally.test.mjs scripts/endless.test.mjs
+      - run: node --test scripts/rules.test.mjs scripts/rally.test.mjs scripts/endless.test.mjs scripts/native.test.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

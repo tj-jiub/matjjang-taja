@@ -7,6 +7,7 @@ import { keyToJamo, toKeys } from './hangul.js';
 import { load, store as write, tune, record, readDare, TASTE } from './settings.js';
 import { endlessFoe, endlessPong, HEAL } from './endless.js';
 import { createKeyboard } from './keyboard.js';
+import { createNative } from './native.js';
 import { drawCard, blobOf, send, copy, saveFile } from './share.js';
 import { createFocus, flatCard } from './cards.js';
 import { LEVELS, PROLOGUE, EPILOGUE, LAST_WORDS, NAMES, PONG, PONG_INTRO, PONG_END } from './story.js';
@@ -17,7 +18,7 @@ import { startRally } from './pingpong.js';
 import * as audio from './audio.js';
 
 const $ = (s) => document.querySelector(s);
-const ui = { bars: $('#bars'), combo: $('#combo'), banner: $('#banner'), count: $('#count'), pops: $('#pops'), cards: $('#cards'), talk: $('#talk'), screen: $('#screen'), msg: $('#msg'), btns: $('#btns'), set: $('#set'), share: $('#share'), pz: $('#pz') };
+const ui = { bars: $('#bars'), combo: $('#combo'), banner: $('#banner'), count: $('#count'), pops: $('#pops'), cards: $('#cards'), talk: $('#talk'), screen: $('#screen'), msg: $('#msg'), btns: $('#btns'), set: $('#set'), share: $('#share'), pz: $('#pz'), tap: $('#tap') };
 // 놀이 시계를 따르는 기다림. 멈추면 함께 멈추고, 그만두면 버려진다
 const timers = [], sleep = (s) => new Promise((res) => timers.push({ t: s, res }));
 const clamp = THREE.MathUtils.clamp;
@@ -58,7 +59,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (!ui.share.hidden) { if (e.code === 'Escape') ui.share.hidden = true; return; }
   if (e.code === 'Escape' && !ui.set.hidden) return closeSet();
-  if (!ui.set.hidden) return;
+  if (!ui.set.hidden || phone.focused()) return; // 기본 자판으로 칠 때는 입력 칸이 받는다
   if (e.code === 'Escape' && bout && !talking) return openSet();
   if (!ui.screen.hidden) return; // 메뉴에서는 버튼이 받는다
   if (talking) {
@@ -75,24 +76,37 @@ addEventListener('keydown', (e) => {
   if (!e.repeat) press(j);
 });
 
-const kb = createKeyboard({ onJamo: press, onBack: () => { if (!paused && !solo) bout?.back?.(); } });
+const back = () => !paused && !talking && !solo && !!bout?.back?.(), wants = () => (paused || talking ? [] : solo ? [solo.c.flat[solo.k]] : bout?.want() ?? []);
+const kb = createKeyboard({ onJamo: press, onBack: back });
 document.body.append(kb.el);
-const kbOn = () => save.keys === 'on' || (save.keys === 'auto' && PHONE);
+// 휴대폰은 기본 자판, 원하면 게임 자판. 기본 자판은 누른 순간에만 열 수 있어서(아이폰) 화면을 누를 때마다 살핀다
+const phone = createNative({ want: wants, press, back, enter: () => { if (!paused && !talking && !solo) bout?.enter?.(); } });
+const kbOn = () => save.keys === 'on', native = () => PHONE && !kbOn(), free = () => ui.screen.hidden && ui.set.hidden && ui.share.hidden && !talking;
+document.addEventListener('click', (e) => { if (native() && free() && !e.target.closest('.quit, #pz')) phone.open(); });
+document.addEventListener('mousedown', (e) => { if (phone.focused() && !e.target.closest('button')) e.preventDefault(); });
+let was = false, still = false, stillT = 0;
+// 칠 차례인데 자판이 닫혀 있으면 경기를 세우고, 화면을 눌러 달라고 한다
+function hold(dt) {
+  const need = native() && free() && !!(bout || solo); if (need && !was) phone.open(); was = need;
+  still = need && !phone.ready(); stillT = still ? stillT + dt : 0; ui.tap.hidden = stillT < 0.7;
+}
+let M = { full: innerHeight, top: 0, vis: innerHeight, cover: 0 };
+const isTall = () => innerWidth < M.full * 0.8, turned = () => PHONE && innerWidth > M.full && M.full <= 500;
 // 지금 화면에 무엇이 있느냐에 따라 자판을 켜고, 장면이 가려지지 않게 옮긴다
 let lay = '', kbH = 0;
 function layout(force) {
-  const typing = !!(bout || solo) && !talking && ui.screen.hidden, show = typing && kbOn(), tall = innerWidth < innerHeight * 0.8, id = `${typing}${show}${!!talking}${ui.screen.hidden}${tall}${innerWidth}x${innerHeight}`;
+  const typing = !!(bout || solo) && !talking && ui.screen.hidden, pad = typing && kbOn(), show = pad || M.vis < M.full - 150, tall = isTall(), id = `${typing}${pad}${show}${!!talking}${ui.screen.hidden}${tall}${innerWidth}x${innerHeight},${M.top},${M.vis},${M.cover}`;
   if (id === lay && !force) return; lay = id;
-  document.body.classList.toggle('kb', show); document.body.classList.toggle('tall', tall); ui.pz.hidden = !(bout && !talking && ui.screen.hidden);
-  kbH = show ? kb.el.offsetHeight : 0; document.documentElement.style.setProperty('--kb', `${kbH}px`);
+  for (const [k, v] of Object.entries({ kb: show, pad, tall, short: show && !pad && M.vis < 480, tiny: show && !pad && M.vis < 340, turned: turned() })) document.body.classList.toggle(k, v); ui.pz.hidden = !(bout && !talking && ui.screen.hidden);
+  kbH = pad ? kb.el.offsetHeight : M.cover; document.documentElement.style.setProperty('--kb', `${kbH}px`); document.documentElement.style.setProperty('--top', `${M.top}px`);
   const H = innerHeight;
-  if (show) stage.inset(tall ? 70 : 0, kbH + H * (tall ? 0.29 : 0.2)); else if (tall) stage.inset(0, ui.screen.hidden ? H * 0.24 : H * 0.5); else stage.inset(0, 0);
+  if (show && !pad) stage.inset(M.top + (tall ? 60 : 0), kbH + Math.min(H * 0.29, M.vis * 0.5)); else if (show) stage.inset(tall ? 70 : 0, kbH + H * (tall ? 0.29 : 0.2)); else if (tall) stage.inset(0, ui.screen.hidden ? H * 0.24 : H * 0.5); else stage.inset(0, 0);
 }
 
 /* ---------- 멈춤과 설정 ---------- */
 const ROWS = [
   ['난이도', 'taste', TASTE.map((t, i) => [t.name, i])], ['소리', 'sound', [['끔', 0], ['작게', 1], ['보통', 2]]], ['음악', 'music', [['끔', false], ['켬', true]]],
-  ['화면 자판', 'keys', [['자동', 'auto'], ['켬', 'on'], ['끔', 'off']]], ['화면 흔들림', 'shake', [['끔', false], ['켬', true]]],
+  ['자판', 'keys', [['기본 자판', 'auto'], ['게임 자판', 'on']]], ['화면 흔들림', 'shake', [['끔', false], ['켬', true]]],
 ];
 function drawSet() {
   ui.set.querySelector('h2').textContent = bout ? '잠깐 멈춤' : '설정';
@@ -102,7 +116,7 @@ function drawSet() {
     return row;
   }));
   ui.set.querySelector('.hint').textContent = '';
-  ui.set.querySelector('.how').textContent = kbOn() ? '빨간 글쇠를 차례로 누르면 됩니다. 대꾸를 잘못 골랐으면 지우기를 누르세요.' : theme === 'boxing' && bout ? 'Enter 문장과 단어 바꾸기, 지우기 키 대꾸 다시 고르기, Esc 멈춤' : '지우기 키 대꾸 다시 고르기, Esc 멈춤';
+  ui.set.querySelector('.how').textContent = kbOn() ? '빨간 글쇠를 차례로 누르면 됩니다. 대꾸를 잘못 골랐으면 지우기를 누르세요.' : PHONE ? '휴대폰 자판으로 칩니다. 틀리면 맞는 글자를 이어서 치면 됩니다. 대꾸를 잘못 골랐으면 지우기를 누르세요.' : theme === 'boxing' && bout ? 'Enter 문장과 단어 바꾸기, 지우기 키 대꾸 다시 고르기, Esc 멈춤' : '지우기 키 대꾸 다시 고르기, Esc 멈춤';
   ui.set.querySelector('.quit').hidden = !bout;
 }
 function applySet() { audio.setup(save.sound, save.music); if (stage) { stage.fx.calm = !save.shake; layout(true); } }
@@ -113,7 +127,7 @@ ui.set.querySelector('.go').onclick = closeSet;
 ui.set.querySelector('.quit').onclick = () => { closeSet(); timers.length = 0; solo = null; ui.banner.textContent = ''; bout?.quit(); };
 ui.pz.onclick = openSet;
 const away = () => { if (bout && !talking && ui.screen.hidden) openSet(); };
-addEventListener('blur', away); addEventListener('resize', () => { if (matchMedia('(pointer: coarse) and (orientation: landscape) and (max-height: 500px)').matches) away(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+addEventListener('blur', away); addEventListener('resize', () => { M = phone.measure(); if (turned()) away(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
 
 /* ---------- 화면 표시 ---------- */
 let bannerId = 0;
@@ -136,7 +150,7 @@ function pop(text, pos, big) {
 }
 /* ---------- 카메라 ---------- */
 function shot(name, speed = 6) {
-  const tall = innerWidth < innerHeight * 0.8, c = stage.cam, set = (p, l, fov) => { c.pos.set(...p); c.look.set(...l); c.fov = fov; c.speed = speed; };
+  const tall = isTall(), c = stage.cam, set = (p, l, fov) => { c.pos.set(...p); c.look.set(...l); c.fov = fov; c.speed = speed; };
   const fh = foe ? 1.5 * foe.c.s : 1.5;
   ({
     fight: () => set([3.5, 1.72, 2.0], [0.15, 1.16, -0.12], 41),
@@ -169,6 +183,7 @@ function equip(f) {
 
 /* ---------- 대화 ---------- */
 function talk(lines, fixed) {
+  phone.close();
   return new Promise((res) => {
     let i = -1, shown = 0, timer = 0, auto = 0;
     ui.talk.hidden = false; ui.talk.querySelector('small').textContent = PHONE ? '화면을 누르면 다음' : 'Enter로 다음, Esc로 건너뛰기';
@@ -206,7 +221,7 @@ function loadFoe(key) {
 /* ---------- 경기 ---------- */
 let holdT = 0;
 const game = {
-  ui, save, banner, pop, shot, sleep, typeOne, get touch() { return PHONE && kbOn(); }, buzz: (ms) => { if (ms && PHONE && save.shake) navigator.vibrate?.(ms); }, hold: (s) => { holdT = Math.max(holdT, s); },
+  ui, save, banner, pop, shot, sleep, typeOne, get touch() { return PHONE; }, buzz: (ms) => { if (ms && PHONE && save.shake) navigator.vibrate?.(ms); }, hold: (s) => { holdT = Math.max(holdT, s); },
   get stage() { return stage; }, get hero() { return hero; }, get foe() { return foe; }, get ts() { return ts; }, set ts(v) { ts = v; },
 };
 async function fight(lv, run) {
@@ -232,10 +247,11 @@ function frame(now) {
   const real = Math.min((now - last) / 1000, 0.25);
   last = now;
   const step = Math.min(real, 0.05);
-  if (!paused) { clock += step; logic(step); wait(real); }
-  layout(); kb.want(paused || talking ? [] : solo ? [solo.c.flat[solo.k]] : bout?.want() ?? []);
+  M = phone.measure(); hold(real);
+  if (!paused && !still) { clock += step; logic(step); wait(real); }
+  layout(); kb.want(wants());
   holdT -= real;
-  const dt = paused ? 0 : holdT > 0 ? step * 0.04 : step * ts;
+  const dt = paused || still ? 0 : holdT > 0 ? step * 0.04 : step * ts;
   hero.update(dt, clock); foe?.update(dt, clock);
   if (foe?.bodies && stage.cam.fov === 48 && theme === 'boxing') stage.cam.look.lerp(foe.worldPos('torso'), 0.12);
   stage.update(dt, paused ? 0 : real, clock);
@@ -243,6 +259,7 @@ function frame(now) {
 
 /* ---------- 메뉴와 진행 ---------- */
 function menu(title, msg, buttons, html) {
+  phone.close();
   return new Promise((res) => {
     ui.screen.hidden = false;
     ui.screen.querySelector('h1').textContent = title;
@@ -262,7 +279,7 @@ const stat = (v, l, fresh) => `<div><b>${v}</b><span>${l}${fresh ? ' <em>신기�
 const statHTML = (r, f = {}) => stat(r.rate, '타/분', f.rate) + stat(`${r.acc}%`, '정확도') + stat(r.best, '최대 연속', f.best) + stat(r.extra[0], r.extra[1]);
 const score = (r) => { const f = record(save, theme, r); store(); return f; };
 // 결과 그림을 보여 주고 나눈다
-async function share(r, big, unit, line, { link = URL0, stats = [[`${r.rate}`, '타/분'], [`${r.acc}%`, '정확도'], [`${r.best}`, '최대 연속']], focus = innerWidth > innerHeight * 0.8 ? 0.74 : 0.5 } = {}) {
+async function share(r, big, unit, line, { link = URL0, stats = [[`${r.rate}`, '타/분'], [`${r.acc}%`, '정확도'], [`${r.best}`, '최대 연속']], focus = isTall() ? 0.5 : 0.74 } = {}) {
   const text = `맞짱타자 ${THEMES[theme].name}: ${line}`, c = drawCard(stage.photo(), { theme: THEMES[theme].name, big: String(big), unit, line, stats, focus }), blob = await blobOf(c), S = ui.share, say = (t) => { S.querySelector('small').textContent = t; };
   S.querySelector('img').src = c.toDataURL('image/jpeg', 0.8); say('');
   const [a, b, d, x] = S.querySelectorAll('button'); a.hidden = !navigator.share;
@@ -342,10 +359,11 @@ async function play(from) {
 
 // 테마 고르기: 카드를 누르거나, 이름을 그대로 쳐도 된다
 function pickTheme() {
+  phone.close();
   return new Promise((res) => {
     const box = document.createElement('div'), ids = Object.keys(THEMES); box.id = 'themes';
     let cur = null; const typed = ids.map(() => 0), seq = ids.map((id) => toKeys(THEMES[id].name).flat());
-    const look = (id) => { if (cur === id) return; cur = id; setTheme(id); loadFoe(id === 'pong' ? 'boss' : 'egg'); hero.stance = foe.stance = id === 'pong' ? 'ready' : 'idle'; shot('wide', 5); if (innerWidth > innerHeight * 0.8) { stage.cam.look.x -= 1.15; stage.cam.look.z += 0.9; } };
+    const look = (id) => { if (cur === id) return; cur = id; setTheme(id); loadFoe(id === 'pong' ? 'boss' : 'egg'); hero.stance = foe.stance = id === 'pong' ? 'ready' : 'idle'; shot('wide', 5); if (!isTall()) { stage.cam.look.x -= 1.15; stage.cam.look.z += 0.9; } };
     const done = (id) => { look(id); removeEventListener('keydown', onKey, true); box.remove(); ui.screen.hidden = true; ui.screen.classList.remove('pick'); audio.ding(['E5', 'B5']); res(id); };
     const paint = () => cards.forEach((c, i) => { const t = THEMES[ids[i]].name; let k = typed[i]; c.querySelector('b').innerHTML = [...t].map((ch) => { const n = toKeys(ch).flat().length, on = k >= n; k -= n; return on ? `<span class="now">${ch}</span>` : ch; }).join(''); });
     const cards = ids.map((id) => {
@@ -377,7 +395,7 @@ async function boot() {
   hero = new Fighter(stage.models.hero, 'hero', 0.64, Math.PI, stage.world);
   stage.scene.add(hero.group);
   stage.renderer.setAnimationLoop(frame);
-  if (import.meta.env.DEV) window.__kw = { stage, kb, timers, openSet, save, audio, get hero() { return hero; }, get foe() { return foe; }, get bout() { return bout; }, get solo() { return solo; }, get talking() { return talking; }, press, shot, loadFoe, get theme() { return theme; } };
+  if (import.meta.env.DEV) window.__kw = { stage, kb, phone, timers, openSet, save, audio, get hero() { return hero; }, get foe() { return foe; }, get bout() { return bout; }, get solo() { return solo; }, get talking() { return talking; }, press, shot, loadFoe, get theme() { return theme; } };
   for (;;) {
     foe?.dispose(stage.scene); foe = null; bout = solo = null; setTheme('boxing');
     hero.standUp(); hero.stance = 'pose'; shot('title', 2); stage.rimA.color.set('#ff4a3a');

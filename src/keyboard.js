@@ -1,4 +1,4 @@
-// 화면 자판 (두벌식). 다음에 누를 글쇠가 빨갛게 켜진다. 휴대폰에서는 이것으로 친다.
+// 화면 자판 (두벌식). 다음에 누를 글쇠가 빨갛게 켜진다. 휴대폰에서 설정으로 고르면 기본 자판 대신 이것으로 친다.
 import { keyToJamo } from './hangul.js';
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'], FIND = {};
 for (const c of ROWS.join('')) for (const s of [true, false]) { const j = keyToJamo({ code: `Key${c}`, shiftKey: s }); if (!(j in FIND) || !s) FIND[j] = { code: `Key${c}`, shift: s }; }

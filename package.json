@@ -7,7 +7,7 @@
     "dev": "vite --port 5210",
     "build": "vite build",
     "preview": "vite preview --port 5210",
-    "test": "node --test scripts/rules.test.mjs scripts/rally.test.mjs scripts/endless.test.mjs",
+    "test": "node --test scripts/rules.test.mjs scripts/rally.test.mjs scripts/endless.test.mjs scripts/native.test.mjs",
     "play": "node scripts/play.mjs",
     "model": "node scripts/model.mjs blender/build.py",
     "polyhaven": "node scripts/polyhaven.mjs"

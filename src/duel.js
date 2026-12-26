@@ -17,7 +17,7 @@ export function createDuel({ next, word, hp, power, rush = [true, false], leak =
   function newWords(i) { const w = {}; for (const k of KINDS) w[k] = word(i, k); S[i].words = w; setMode(S[i], 'sent'); }
   // 문장과 단어를 바꾼다. 치던 문장은 그 자리에 남는다
   function swap(i, mode) { if (!D.paused && !D.rush) { setMode(S[i], mode); emit('swap', { i }); } }
-  function back(i) { if (!D.paused && unpick(S[i])) emit('swap', { i }); }
+  function back(i) { if (D.paused || !unpick(S[i])) return false; emit('swap', { i }); return true; }
   function resume() { D.rush = null; air.length = 0; for (const s of S) { s.guard = s.open = 0; setMode(s, 'sent'); } D.paused = false; }
 
   function key(i, j) {

@@ -10,7 +10,7 @@ export function clean(o, speed = 4.5) {
   return {
     level: int(o.level, 0, 4, 0), pong: int(o.pong, 0, 4, 0), speed: num(o.speed, 1.2, 14, speed),
     taste: int(o.taste, 0, 2, 1), sound: int(o.sound, 0, 2, 2), music: o.music !== false, shake: o.shake !== false,
-    keys: ['auto', 'on', 'off'].includes(o.keys) ? o.keys : 'auto', seen3: !!o.seen3, pongSeen3: !!o.pongSeen3, rec,
+    keys: o.keys === 'on' ? 'on' : 'auto', seen3: !!o.seen3, pongSeen3: !!o.pongSeen3, rec,
   };
 }
 export function load(speed) {
