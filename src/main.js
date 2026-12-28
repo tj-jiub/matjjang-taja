@@ -22,7 +22,7 @@ const ui = { bars: $('#bars'), combo: $('#combo'), banner: $('#banner'), count: 
 // 놀이 시계를 따르는 기다림. 멈추면 함께 멈추고, 그만두면 버려진다
 const timers = [], sleep = (s) => new Promise((res) => timers.push({ t: s, res }));
 const clamp = THREE.MathUtils.clamp;
-const PHONE = matchMedia('(pointer: coarse)').matches, URL0 = `${location.origin}${location.pathname}`;
+const PHONE = matchMedia('(pointer: coarse)').matches, LIGHT = PHONE || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent), URL0 = `${location.origin}${location.pathname}`;
 const save = load(PHONE ? 2.6 : 4.5);
 let dare = readDare(location.search), paused = false;
 // 테마마다 경기장, 규칙, 상대, 이야기가 다르다
@@ -82,7 +82,7 @@ document.body.append(kb.el);
 // 휴대폰은 기본 자판, 원하면 게임 자판. 기본 자판은 누른 순간에만 열 수 있어서(아이폰) 화면을 누를 때마다 살핀다
 const phone = createNative({ want: wants, press, back, enter: () => { if (!paused && !talking && !solo) bout?.enter?.(); } });
 const kbOn = () => save.keys === 'on', native = () => PHONE && !kbOn(), free = () => ui.screen.hidden && ui.set.hidden && ui.share.hidden && !talking;
-document.addEventListener('click', (e) => { if (native() && free() && !e.target.closest('.quit, #pz')) phone.open(); });
+document.addEventListener('click', (e) => { if (native() && free() && !e.target.closest('.quit, #pz')) phone.open(true); });
 document.addEventListener('mousedown', (e) => { if (phone.focused() && !e.target.closest('button')) e.preventDefault(); });
 let was = false, still = false, stillT = 0;
 // 칠 차례인데 자판이 닫혀 있으면 경기를 세우고, 화면을 눌러 달라고 한다
@@ -389,7 +389,7 @@ function pickTheme() {
 
 async function boot() {
   const bar = $('#load i');
-  stage = await createStage({ phone: PHONE, onLoad: (f) => { bar.style.transform = `scaleX(${f})`; } });
+  stage = await createStage({ phone: LIGHT, onLoad: (f) => { bar.style.transform = `scaleX(${f})`; } });
   $('#load').remove(); applySet(); audio.preload();
   stage.renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); oops('화면이 꺼졌습니다. 그래픽 메모리가 모자랐을 수 있습니다.'); });
   hero = new Fighter(stage.models.hero, 'hero', 0.64, Math.PI, stage.world);

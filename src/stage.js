@@ -150,15 +150,18 @@ export async function createStage({ onLoad = () => {}, phone = false } = {}) {
   setTheme('boxing');
 
   // 글자 키캡: 맞는 순간 문장이 부서져 쏟아진다
-  const capSrc = models.keycap.getObjectByProperty('isMesh', true), CAP = 0.2, POOL = 56, caps = [], glyphs = new Map();
+  // 글자 그림은 최근에 쓴 GLYPHS개만 남긴다. 판을 거듭해도 그래픽 메모리가 계속 늘지 않게 오래된 것부터 버린다
+  const capSrc = models.keycap.getObjectByProperty('isMesh', true), CAP = 0.2, POOL = 56, GLYPHS = 160, caps = [], glyphs = new Map();
   const glyph = (ch, red) => {
-    const id = ch + (red ? 1 : 0);
-    if (glyphs.has(id)) return glyphs.get(id);
+    const id = ch + (red ? 1 : 0), had = glyphs.get(id);
+    if (had) { glyphs.delete(id); glyphs.set(id, had); return had; }
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = red ? '#e02430' : '#f4f1ea'; x.fillRect(0, 0, 128, 128); x.fillStyle = red ? '#ffffff' : '#17181d'; x.font = '96px "Black Han Sans"'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 64, 70);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 });
-    glyphs.set(id, m); return m;
+    glyphs.set(id, m);
+    for (const [k, g] of glyphs) { if (glyphs.size <= GLYPHS) break; if (g === m || caps.some((c) => c.face.material === g)) continue; glyphs.delete(k); g.map.dispose(); g.dispose(); }
+    return m;
   };
   const plate = () => new THREE.PlaneGeometry(0.62, 0.62);
   const top = mergeGeometries([plate().rotateX(-Math.PI / 2).translate(0, 0.425, -0.03), plate().rotateX(-0.12).translate(0, -0.02, 0.485), plate().rotateX(-0.2).rotateY(Math.PI).translate(0, -0.02, -0.5), plate().rotateX(-0.16).rotateY(Math.PI / 2).translate(0.49, -0.02, 0), plate().rotateX(-0.16).rotateY(-Math.PI / 2).translate(-0.49, -0.02, 0)]);
@@ -216,7 +219,8 @@ export async function createStage({ onLoad = () => {}, phone = false } = {}) {
   }
 
   // 후처리
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 });
+  // 휴대폰은 다중 샘플(MSAA)을 끈다. 합성기의 두 화면 모두 매 프레임 풀어 써야 해서 안드로이드에서 무겁다
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: phone ? 0 : 2 });
   const comp = new EffectComposer(renderer, rt);
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.3, 0.45, 1.0), final = new ShaderPass(FINAL);
   comp.addPass(new RenderPass(scene, camera)); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(final);
@@ -228,9 +232,9 @@ export async function createStage({ onLoad = () => {}, phone = false } = {}) {
   function inset(top, bottom, now) { goal.top = top; goal.bottom = bottom; if (now) { Object.assign(ins, goal); view(); } }
   function view() { const w = innerWidth, h = innerHeight, f = Math.max(120, h - ins.top - ins.bottom); camera.aspect = w / f; if (ins.top + ins.bottom > 1) camera.setViewOffset(w, f, 0, -ins.top, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
   function resize() {
-    ratio = Math.min(devicePixelRatio, Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
+    ratio = Math.min(devicePixelRatio, phone ? 1.5 : 3, Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
     renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); comp.setPixelRatio(ratio); comp.setSize(innerWidth, innerHeight);
-    bloom.setSize(innerWidth * ratio * 0.5, innerHeight * ratio * 0.5);
+    const b = phone ? 0.3 : 0.5; bloom.setSize(innerWidth * ratio * b, innerHeight * ratio * b); // 번짐은 휴대폰에서 더 작게 그린다
     view();
   }
   addEventListener('resize', resize); resize();

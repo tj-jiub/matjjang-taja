@@ -73,7 +73,9 @@ canvas { position: fixed; inset: 0; display: block; }
 #score small { font-size: 15px; font-weight: 600; color: #ff8078; }
 #themes { display: grid; grid-template-columns: repeat(2, minmax(220px, 330px)); gap: 16px; }
 #themes button { background: var(--panel); text-align: left; padding: 24px 26px 26px; display: grid; gap: 10px; border-bottom: 5px solid #55555e; }
-#themes button:focus, #themes button:hover { outline: none; border-color: var(--red); background: #1b1b22f2; }
+#themes button:focus { outline: none; border-color: var(--red); background: #1b1b22f2; }
+/* 터치 화면은 누른 곳에 :hover가 남으므로 마우스가 있을 때만 */
+@media (hover: hover) { #themes button:hover { outline: none; border-color: var(--red); background: #1b1b22f2; } button:hover { outline: 3px solid #fff; } }
 #themes b { font: 400 56px/1.05 var(--display); }
 #themes span { font: 600 18px/1.5 "IBM Plex Sans KR"; }
 #themes b span { font: inherit; }
@@ -91,7 +93,7 @@ canvas { position: fixed; inset: 0; display: block; }
 #btns { display: flex; flex-wrap: wrap; gap: 12px; }
 button { font: 400 23px/1 var(--display); padding: 17px 28px; touch-action: manipulation; border: 0; background: #ffffff24; color: #fff; cursor: pointer; }
 button:first-child { background: var(--red); }
-button:hover, button:focus-visible { outline: 3px solid #fff; }
+button:focus-visible { outline: 3px solid #fff; }
 .stats { display: flex; flex-wrap: wrap; gap: 14px 38px; }
 .stats em { font-style: normal; font-weight: 600; color: #ff8078; }
 .stats b { font: 400 46px/1.1 var(--display); display: block; }

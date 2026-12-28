@@ -51,16 +51,18 @@ export function createNative({ want, press, back, enter }) {
   const el = document.createElement('input'), vv = window.visualViewport; el.id = 'type';
   for (const [k, v] of Object.entries({ type: 'text', lang: 'ko', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'next', 'aria-label': '여기에 칩니다', tabindex: '-1' })) el.setAttribute(k, v);
   document.body.append(el);
-  const reader = createReader({ want, press, back }); let full = 0, wide = 0, up = false, heard = false, at = 0;
+  const reader = createReader({ want, press, back }); let full = 0, wide = 0, up = false, heard = false, tapped = false, at = 0;
   const focused = () => document.activeElement === el;
   el.addEventListener('input', () => { heard = true; reader.feed(el.value); });
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.code === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (!e.repeat) enter(); } });
-  el.addEventListener('blur', () => { up = heard = false; });
+  el.addEventListener('blur', () => { up = heard = tapped = false; });
   return {
     el, focused,
-    // 자판이 올라왔거나, 자판 높이를 알 수 없어도 글자가 들어오면 칠 수 있는 상태다
-    ready: () => focused() && (up || heard),
-    open() { if (focused()) { if (up || heard || performance.now() - at < 700) return; el.blur(); } el.value = ''; reader.reset(); at = performance.now(); el.focus({ preventScroll: true }); },
+    // 자판이 올라왔거나, 자판 높이를 알 수 없어도 글자가 들어오거나, 화면을 눌러 연 직후면 칠 수 있는 상태다.
+    // 누른 순간에 연 자판은 휴대폰이 띄워 준다. 자판이 화면을 줄이지 않는 앱 속 브라우저(안드로이드)에서도 안내가 바로 사라진다
+    ready: () => focused() && (up || heard || tapped),
+    // tap: 사용자가 화면을 눌러서 여는 것
+    open(tap) { if (focused()) { if (up || heard || performance.now() - at < 700) return; el.blur(); } el.value = ''; reader.reset(); at = performance.now(); el.focus({ preventScroll: true }); tapped = !!tap && focused(); },
     close() { if (focused()) el.blur(); },
     // 자판이 가린 높이를 잰다. 자판이 열리면 창 높이까지 줄이는 브라우저가 있어 가장 컸던 높이를 기억한다
     measure() {

@@ -80,7 +80,7 @@ export class Fighter {
       if (!o.isMesh) return;
       o.castShadow = true;
       o.receiveShadow = true;
-      if (this.shadowMat) o.material = /eye/.test(o.name) || /eye/.test(o.parent?.name) ? new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 0.5, 0.3) }) : this.shadowMat;
+      if (this.shadowMat) o.material = /eye/.test(o.name) || /eye/.test(o.parent?.name) ? (this.eyeMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 0.5, 0.3) })) : this.shadowMat;
     });
     for (const n of PARTS) { this.p[n] = src.getObjectByName(n); }
     for (const n of PARTS) this.group.add(this.p[n]);
@@ -262,5 +262,7 @@ export class Fighter {
     if (this.bodies) for (const n in this.bodies) this.world.removeRigidBody(this.bodies[n]);
     this.bodies = null;
     scene.remove(this.group);
+    // 그림자 상대만 재질을 따로 만든다. 다른 상대는 모델의 재질을 같이 쓰므로 버리지 않는다
+    this.shadowMat?.dispose(); this.eyeMat?.dispose();
   }
 }
