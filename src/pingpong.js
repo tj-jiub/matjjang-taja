@@ -210,6 +210,6 @@ export function startRally(g, lv, first) {
   hero.stance = foe.stance = 'ready'; shot('fight', 7); drawMe(); scoreboard();
   banner(lv.name, lv.gimmick, false, first ? 2.6 : 2);
   sleep(first ? 2.2 : 1.1).then(() => { audio.bell(1); audio.cheer(0.8); stage.fx.hype = 1; D.serve(0); });
-  const want = () => { if (el.hidden || over) return []; const { card: c, k } = target(me); return c.opts && me.mode === 'sent' ? c.opts.map((o) => o.flat[0]) : [c.flat[k]]; };
+  const want = () => { if (el.hidden || over || D.paused) return []; const { card: c, k } = target(me); return c.opts && me.mode === 'sent' ? c.opts.map((o) => o.flat[0]) : [c.flat[k]]; };
   return { done, tick, D, cpu, want, quit: () => end(false, true), back: () => D.back(0), key: (j) => D.key(0, j) };
 }

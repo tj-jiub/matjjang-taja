@@ -261,7 +261,7 @@ function frame(now) {
 function menu(title, msg, buttons, html) {
   phone.close();
   return new Promise((res) => {
-    ui.screen.hidden = false;
+    ui.screen.hidden = false; const shown = performance.now(); // 치던 손이 Enter·Space를 더 눌러도 결과를 건너뛰지 않게
     ui.screen.querySelector('h1').textContent = title;
     ui.msg.textContent = msg;
     ui.screen.querySelector('.stats')?.remove();
@@ -269,7 +269,7 @@ function menu(title, msg, buttons, html) {
     ui.btns.replaceChildren(...buttons.map(([label, value]) => {
       const b = document.createElement('button');
       b.textContent = label;
-      b.onclick = () => { audio.start(); if (typeof value === 'function') return value(); ui.screen.hidden = true; b.blur(); res(value); };
+      b.onclick = () => { if (performance.now() - shown < 500) return; audio.start(); if (typeof value === 'function') return value(); ui.screen.hidden = true; b.blur(); res(value); };
       return b;
     }));
     ui.btns.firstChild?.focus();
@@ -411,4 +411,5 @@ async function boot() {
   }
 }
 function oops(t) { ui.set.hidden = ui.share.hidden = true; paused = true; ui.screen.hidden = false; ui.screen.querySelector('h1').textContent = '이런'; ui.msg.textContent = t; const b = document.createElement('button'); b.textContent = '다시 열기'; b.onclick = () => location.reload(); ui.btns.replaceChildren(b); }
-boot().catch((e) => { console.error(e); oops(`불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요. (${e.message})`); });
+boot().catch((e) => { console.error(e); oops(/WebGL/i.test(e?.message) ? '이 브라우저에서는 3D 화면을 열 수 없습니다. 크롬, 사파리, 엣지 최신 버전으로 열거나 설정에서 하드웨어 가속을 켜 주세요.' : `불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요. (${e?.message})`); });
+addEventListener('error', (e) => { if (e.message && ui.screen.hidden && String(e.filename).startsWith(location.origin)) { console.error(e.error || e.message); oops('게임이 멈췄습니다. 다시 열어 주세요.'); } }); // 놀다가 오류가 나면 말없이 멈추지 않게
